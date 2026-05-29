@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Family Feud</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #f5c518;
+    --gold-dark: #c9a000;
+    --blue-dark: #0a1628;
+    --blue-mid: #102040;
+    --blue-bright: #1a3a6b;
+    --blue-accent: #1e56a0;
+    --red: #c0392b;
+    --green: #1a7a3a;
+    --white: #f0f0f0;
+    --answer-bg: #0d2244;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Barlow Condensed', sans-serif;
+    background: var(--blue-dark);
+    color: var(--white);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── STARFIELD BG ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 30%, rgba(30,86,160,0.25) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 70%, rgba(245,197,24,0.08) 0%, transparent 50%),
+      var(--blue-dark);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ── SCREENS ── */
+  .screen { display: none; position: relative; z-index: 1; min-height: 100vh; padding: 20px; flex-direction: column; align-items: center; }
+  .screen.active { display: flex; }
+
+  /* ── TITLE SCREEN ── */
+  #title-screen {
+    justify-content: center;
+    gap: 30px;
+    text-align: center;
+  }
+
+  .logo-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  .logo-top, .logo-bottom {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(60px, 12vw, 120px);
+    letter-spacing: 0.05em;
+    line-height: 0.9;
+    text-shadow: 0 0 40px rgba(245,197,24,0.5), 4px 4px 0 rgba(0,0,0,0.5);
+    color: var(--gold);
+  }
+  .logo-bottom { color: var(--white); }
+
+  .logo-divider {
+    width: 100%;
+    height: 6px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    margin: 4px 0;
+  }
+
+  .tagline {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 4px;
+    color: rgba(255,255,255,0.6);
+    text-transform: uppercase;
+  }
+
+  .start-btn {
+    margin-top: 20px;
+    padding: 18px 60px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px;
+    letter-spacing: 3px;
+    background: var(--gold);
+    color: var(--blue-dark);
+    border: none;
+    cursor: pointer;
+    clip-path: polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%);
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+  .start-btn:hover {
+    background: #fff;
+    transform: scale(1.04);
+    box-shadow: 0 0 30px rgba(245,197,24,0.6);
+  }
+
+  /* ── SCORE BAR ── */
+  .score-bar {
+    width: 100%;
+    max-width: 900px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    gap: 12px;
+  }
+
+  .team-score {
+    flex: 1;
+    background: var(--blue-bright);
+    border: 2px solid var(--blue-accent);
+    padding: 10px 20px;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 8px 100%);
+    text-align: center;
+    position: relative;
+  }
+  .team-score.red-team { background: rgba(192,57,43,0.4); border-color: var(--red); }
+  .team-score.blue-team-color { background: rgba(26,86,160,0.4); border-color: #4a90d9; }
+  .team-name-label {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    opacity: 0.75;
+    cursor: pointer;
+  }
+  .team-name-label:hover { opacity: 1; }
+  .score-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 40px;
+    color: var(--gold);
+    line-height: 1;
+    cursor: pointer;
+  }
+  .score-num:hover { color: #fff; }
+
+  .score-controls { display: flex; gap: 6px; margin-top: 4px; justify-content: center; }
+  .score-btn {
+    width: 28px; height: 28px;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: white;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    border-radius: 3px;
+    transition: background 0.15s;
+    font-weight: 700;
+  }
+  .score-btn:hover { background: rgba(255,255,255,0.3); }
+
+  .score-center { text-align: center; }
+  .vs-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    color: var(--gold);
+    opacity: 0.6;
+  }
+
+  /* ── CATEGORY BOARD ── */
+  #board-screen { justify-content: flex-start; align-items: center; gap: 16px; }
+
+  .board-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(28px, 5vw, 48px);
+    letter-spacing: 4px;
+    color: var(--gold);
+    text-shadow: 2px 2px 0 rgba(0,0,0,0.5);
+    text-align: center;
+  }
+
+  .categories-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 14px;
+    width: 100%;
+    max-width: 900px;
+  }
+
+  .cat-card {
+    background: linear-gradient(135deg, var(--blue-bright) 0%, var(--blue-accent) 100%);
+    border: 2px solid rgba(245,197,24,0.4);
+    padding: 24px 20px;
+    text-align: center;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.22s cubic-bezier(0.2,0,0,1);
+    clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+  }
+  .cat-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(245,197,24,0.08) 0%, transparent 60%);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .cat-card:hover { transform: translateY(-3px) scale(1.02); border-color: var(--gold); box-shadow: 0 8px 30px rgba(245,197,24,0.25); }
+  .cat-card:hover::before { opacity: 1; }
+  .cat-card.completed { opacity: 0.45; cursor: default; }
+  .cat-card.completed:hover { transform: none; }
+
+  .cat-number {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 14px;
+    letter-spacing: 3px;
+    color: var(--gold);
+    opacity: 0.7;
+    margin-bottom: 6px;
+  }
+  .cat-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(22px, 3.5vw, 32px);
+    letter-spacing: 1px;
+    color: var(--white);
+    line-height: 1.1;
+  }
+  .cat-points {
+    margin-top: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: var(--gold);
+    opacity: 0.6;
+  }
+  .completed-stamp {
+    position: absolute; top: 8px; right: 10px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 13px;
+    color: var(--gold);
+    opacity: 0.5;
+    letter-spacing: 2px;
+  }
+
+  /* ── QUESTION SCREEN ── */
+  #question-screen { justify-content: flex-start; align-items: center; gap: 12px; padding-top: 14px; }
+
+  .question-header {
+    width: 100%;
+    max-width: 900px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .back-btn {
+    padding: 10px 22px;
+    background: transparent;
+    border: 2px solid rgba(255,255,255,0.3);
+    color: var(--white);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .back-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+  .question-cat-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 3px;
+    color: var(--gold);
+    opacity: 0.7;
+  }
+
+  .question-box {
+    width: 100%;
+    max-width: 900px;
+    background: var(--blue-bright);
+    border: 3px solid var(--gold);
+    padding: 20px 28px;
+    text-align: center;
+    position: relative;
+    clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+  }
+  .question-text {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(22px, 4vw, 38px);
+    letter-spacing: 1px;
+    line-height: 1.15;
+    color: var(--white);
+  }
+
+  /* ── ANSWER BOARD ── */
+  .answers-board {
+    width: 100%;
+    max-width: 900px;
+    display: grid;
+    gap: 10px;
+  }
+
+  .answer-row {
+    display: grid;
+    grid-template-columns: 52px 1fr 90px;
+    align-items: center;
+    height: 60px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.15s;
+  }
+  .answer-row:hover:not(.revealed) { transform: scale(1.01); }
+
+  .answer-num {
+    background: var(--blue-accent);
+    height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    color: var(--gold);
+    border: 2px solid rgba(245,197,24,0.3);
+    border-right: none;
+  }
+
+  .answer-middle {
+    background: var(--answer-bg);
+    border-top: 2px solid rgba(245,197,24,0.3);
+    border-bottom: 2px solid rgba(245,197,24,0.3);
+    height: 100%;
+    display: flex; align-items: center;
+    padding: 0 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .answer-hidden-text {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 5px;
+    color: rgba(255,255,255,0.15);
+    user-select: none;
+    transition: opacity 0.2s;
+  }
+
+  .answer-reveal-text {
+    position: absolute;
+    left: 20px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 1px;
+    color: var(--white);
+    opacity: 0;
+    transform: translateY(100%);
+    transition: all 0.35s cubic-bezier(0.2,0,0,1);
+  }
+
+  .answer-row.revealed .answer-hidden-text { opacity: 0; }
+  .answer-row.revealed .answer-reveal-text { opacity: 1; transform: translateY(0); }
+  .answer-row.revealed .answer-middle {
+    background: linear-gradient(90deg, #0d3a22, var(--answer-bg));
+    border-color: rgba(26,122,58,0.6);
+  }
+  .answer-row.revealed .answer-num {
+    background: var(--green);
+    border-color: var(--green);
+  }
+
+  .answer-pts {
+    background: var(--answer-bg);
+    border: 2px solid rgba(245,197,24,0.3);
+    border-left: none;
+    height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    color: rgba(245,197,24,0.4);
+    transition: color 0.3s;
+  }
+  .answer-row.revealed .answer-pts {
+    color: var(--gold);
+    background: rgba(245,197,24,0.08);
+    border-color: rgba(245,197,24,0.5);
+  }
+
+  /* ── STRIKES ── */
+  .strikes-bar {
+    width: 100%;
+    max-width: 900px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    justify-content: center;
+  }
+  .strikes-label {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.5);
+  }
+  .strike-icons { display: flex; gap: 10px; }
+  .strike-x {
+    width: 48px; height: 48px;
+    border: 3px solid rgba(192,57,43,0.3);
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 30px;
+    color: rgba(192,57,43,0.2);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .strike-x:hover { border-color: rgba(192,57,43,0.6); color: rgba(192,57,43,0.6); }
+  .strike-x.active {
+    border-color: var(--red);
+    color: var(--red);
+    background: rgba(192,57,43,0.2);
+    box-shadow: 0 0 16px rgba(192,57,43,0.4);
+    animation: strikeFlash 0.4s ease-out;
+  }
+  @keyframes strikeFlash {
+    0%   { background: rgba(192,57,43,0.6); transform: scale(1.2); }
+    100% { background: rgba(192,57,43,0.2); transform: scale(1); }
+  }
+
+  .reveal-all-btn {
+    padding: 10px 24px;
+    background: transparent;
+    border: 2px solid rgba(245,197,24,0.4);
+    color: var(--gold);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .reveal-all-btn:hover { background: rgba(245,197,24,0.1); border-color: var(--gold); }
+
+  /* ── EDIT MODAL ── */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,10,0.85);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal-box {
+    background: var(--blue-mid);
+    border: 2px solid var(--gold);
+    width: 100%;
+    max-width: 680px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 28px;
+    position: relative;
+  }
+  .modal-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 30px;
+    letter-spacing: 2px;
+    color: var(--gold);
+    margin-bottom: 6px;
+  }
+  .modal-subtitle {
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.5);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+  .modal-close {
+    position: absolute; top: 16px; right: 16px;
+    background: none; border: none; color: rgba(255,255,255,0.5);
+    font-size: 24px; cursor: pointer;
+    transition: color 0.15s;
+  }
+  .modal-close:hover { color: var(--white); }
+
+  .edit-section { margin-bottom: 20px; }
+  .edit-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.5);
+    margin-bottom: 6px;
+    display: block;
+  }
+  .edit-input, .edit-textarea {
+    width: 100%;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: var(--white);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 16px;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .edit-input:focus, .edit-textarea:focus { border-color: var(--gold); }
+  .edit-textarea { resize: vertical; min-height: 60px; }
+
+  .answer-edit-row {
+    display: grid;
+    grid-template-columns: 1fr 80px;
+    gap: 8px;
+    margin-bottom: 8px;
+    align-items: center;
+  }
+  .answer-edit-label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    color: rgba(255,255,255,0.4);
+    margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+
+  .modal-save-btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--gold);
+    color: var(--blue-dark);
+    border: none;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 3px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-transform: uppercase;
+  }
+  .modal-save-btn:hover { background: #fff; }
+
+  /* ── SETTINGS BTN ── */
+  .settings-btn {
+    position: fixed; bottom: 16px; right: 16px;
+    width: 44px; height: 44px;
+    background: rgba(245,197,24,0.15);
+    border: 2px solid rgba(245,197,24,0.4);
+    color: var(--gold);
+    font-size: 20px;
+    cursor: pointer;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+    z-index: 50;
+  }
+  .settings-btn:hover { background: rgba(245,197,24,0.3); }
+
+  /* ── WINNER BANNER ── */
+  .winner-banner {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,20,0.92);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 20px;
+    text-align: center;
+  }
+  .winner-banner.show { display: flex; }
+  .winner-text {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(40px, 10vw, 90px);
+    color: var(--gold);
+    text-shadow: 0 0 60px rgba(245,197,24,0.7);
+    animation: pulse 1.5s ease-in-out infinite;
+    letter-spacing: 3px;
+  }
+  .winner-sub { font-size: 22px; font-weight: 600; letter-spacing: 4px; color: rgba(255,255,255,0.6); text-transform: uppercase; }
+  .winner-close { margin-top: 10px; padding: 12px 40px; background: var(--gold); color: var(--blue-dark); border: none; font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 3px; cursor: pointer; }
+  @keyframes pulse { 0%,100% { text-shadow: 0 0 40px rgba(245,197,24,0.5); } 50% { text-shadow: 0 0 80px rgba(245,197,24,0.9); } }
+
+  /* ── CONFETTI ── */
+  .confetti-piece {
+    position: fixed;
+    width: 10px; height: 10px;
+    animation: confettiFall 3s ease-in forwards;
+    z-index: 201;
+    border-radius: 2px;
+  }
+  @keyframes confettiFall {
+    0%   { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 600px) {
+    .categories-grid { grid-template-columns: 1fr; }
+    .answer-row { height: 52px; }
+    .answer-reveal-text, .answer-hidden-text { font-size: 22px; }
+    .answer-num { font-size: 22px; width: 44px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TITLE SCREEN -->
+<div id="title-screen" class="screen active">
+  <div class="logo-wrapper">
+    <div class="logo-top">Family</div>
+    <div class="logo-divider"></div>
+    <div class="logo-bottom">Feud</div>
+  </div>
+  <div class="tagline">★ High School Edition ★</div>
+  <button class="start-btn" onclick="showBoard()">Let's Play</button>
+  <div style="margin-top:10px;font-size:13px;letter-spacing:2px;color:rgba(255,255,255,0.3);">✎ CLICK ANY CATEGORY CARD TO EDIT ITS CONTENT</div>
+</div>
+
+<!-- BOARD SCREEN -->
+<div id="board-screen" class="screen">
+  <div class="score-bar">
+    <div class="team-score red-team">
+      <div class="team-name-label" onclick="editTeamName(0)" title="Click to rename">TEAM 1</div>
+      <div class="score-num" id="score-0">0</div>
+      <div class="score-controls">
+        <button class="score-btn" onclick="changeScore(0,-10)">−</button>
+        <button class="score-btn" onclick="changeScore(0,10)">+</button>
+      </div>
+    </div>
+    <div class="score-center">
+      <div class="vs-label">VS</div>
+    </div>
+    <div class="team-score blue-team-color">
+      <div class="team-name-label" onclick="editTeamName(1)" title="Click to rename">TEAM 2</div>
+      <div class="score-num" id="score-1">0</div>
+      <div class="score-controls">
+        <button class="score-btn" onclick="changeScore(1,-10)">−</button>
+        <button class="score-btn" onclick="changeScore(1,10)">+</button>
+      </div>
+    </div>
+  </div>
+  <div class="board-title">SELECT A CATEGORY</div>
+  <div class="categories-grid" id="categories-grid"></div>
+</div>
+
+<!-- QUESTION SCREEN -->
+<div id="question-screen" class="screen">
+  <div class="score-bar">
+    <div class="team-score red-team">
+      <div class="team-name-label" id="qs-team0-name">TEAM 1</div>
+      <div class="score-num" id="qs-score-0">0</div>
+      <div class="score-controls">
+        <button class="score-btn" onclick="changeScore(0,-10)">−</button>
+        <button class="score-btn" onclick="changeScore(0,10)">+</button>
+      </div>
+    </div>
+    <div class="score-center"><div class="vs-label">VS</div></div>
+    <div class="team-score blue-team-color">
+      <div class="team-name-label" id="qs-team1-name">TEAM 2</div>
+      <div class="score-num" id="qs-score-1">0</div>
+      <div class="score-controls">
+        <button class="score-btn" onclick="changeScore(1,-10)">−</button>
+        <button class="score-btn" onclick="changeScore(1,10)">+</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="question-header">
+    <button class="back-btn" onclick="showBoard()">◀ BOARD</button>
+    <span class="question-cat-label" id="q-cat-label">CATEGORY</span>
+  </div>
+
+  <div class="question-box">
+    <div class="question-text" id="q-text">Question goes here?</div>
+  </div>
+
+  <div class="answers-board" id="answers-board"></div>
+
+  <div class="strikes-bar">
+    <span class="strikes-label">Strikes:</span>
+    <div class="strike-icons" id="strike-icons">
+      <div class="strike-x" onclick="toggleStrike(0)">✕</div>
+      <div class="strike-x" onclick="toggleStrike(1)">✕</div>
+      <div class="strike-x" onclick="toggleStrike(2)">✕</div>
+    </div>
+    <button class="reveal-all-btn" onclick="revealAll()">Reveal All</button>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-title">EDIT CATEGORY</div>
+    <div class="modal-subtitle">Customize your question and answers</div>
+
+    <div class="edit-section">
+      <label class="edit-label">Category Name</label>
+      <input type="text" class="edit-input" id="edit-cat-name" placeholder="e.g. Things at school...">
+    </div>
+    <div class="edit-section">
+      <label class="edit-label">Question</label>
+      <textarea class="edit-textarea" id="edit-question" placeholder="We surveyed 100 students... Name something you'd find in a backpack."></textarea>
+    </div>
+    <div class="edit-section">
+      <label class="edit-label">Answers (click ✎ to edit each one)</label>
+      <div id="answers-edit-container"></div>
+    </div>
+    <button class="modal-save-btn" onclick="saveCategory()">SAVE CHANGES</button>
+  </div>
+</div>
+
+<!-- WINNER BANNER -->
+<div class="winner-banner" id="winner-banner">
+  <div class="winner-sub">🏆 Winner 🏆</div>
+  <div class="winner-text" id="winner-text">TEAM 1</div>
+  <div class="winner-sub" id="winner-score-text">100 – 80</div>
+  <button class="winner-close" onclick="closeWinner()">Play Again</button>
+</div>
+
+<!-- SETTINGS COG (reset game) -->
+<button class="settings-btn" onclick="confirmReset()" title="Reset game">↺</button>
+
+<script>
+// ─────────────────────────────────────────────
+//  GAME DATA  –  edit this to change content!
+// ─────────────────────────────────────────────
+let gameData = [
+  {
+    name: "School Life",
+    question: "We surveyed 100 students — name something you always forget at home!",
+    answers: [
+      { text: "Homework", pts: 40 },
+      { text: "Water Bottle", pts: 25 },
+      { text: "Lunch", pts: 15 },
+      { text: "Pencil / Pen", pts: 10 },
+      { text: "ID Card", pts: 7 },
+      { text: "Earbuds", pts: 3 },
+    ]
+  },
+  {
+    name: "Pop Culture",
+    question: "Name a TV show teenagers are binge-watching right now!",
+    answers: [
+      { text: "Stranger Things", pts: 38 },
+      { text: "Squid Game", pts: 28 },
+      { text: "The Bear", pts: 14 },
+      { text: "Wednesday", pts: 11 },
+      { text: "Euphoria", pts: 6 },
+      { text: "Cobra Kai", pts: 3 },
+    ]
+  },
+  {
+    name: "Weekend Vibes",
+    question: "Name something high schoolers do on a Friday night!",
+    answers: [
+      { text: "Hang with friends", pts: 35 },
+      { text: "Watch movies", pts: 26 },
+      { text: "Go to a game/event", pts: 18 },
+      { text: "Play video games", pts: 12 },
+      { text: "Sleep", pts: 6 },
+      { text: "Social media", pts: 3 },
+    ]
+  },
+  {
+    name: "School Lunch",
+    question: "Name something students complain about in the cafeteria!",
+    answers: [
+      { text: "The food tastes bad", pts: 42 },
+      { text: "Long lines", pts: 24 },
+      { text: "Too expensive", pts: 16 },
+      { text: "Not enough options", pts: 10 },
+      { text: "No seating", pts: 5 },
+      { text: "Messy tables", pts: 3 },
+    ]
+  },
+  {
+    name: "Class Struggles",
+    question: "Name something a student does when they're bored in class!",
+    answers: [
+      { text: "Go on their phone", pts: 44 },
+      { text: "Doodle", pts: 22 },
+      { text: "Fall asleep", pts: 16 },
+      { text: "Talk to friends", pts: 10 },
+      { text: "Daydream", pts: 5 },
+      { text: "Pass notes", pts: 3 },
+    ]
+  }
+];
+
+// ── STATE ──
+let scores = [0, 0];
+let teamNames = ["TEAM 1", "TEAM 2"];
+let currentCat = 0;
+let editingCat = null;
+let completedCats = [];
+let strikesActive = [false, false, false];
+
+// ── NAVIGATION ──
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function showBoard() {
+  renderBoard();
+  showScreen('board-screen');
+}
+
+function showTitle() { showScreen('title-screen'); }
+
+// ── RENDER BOARD ──
+function renderBoard() {
+  const grid = document.getElementById('categories-grid');
+  grid.innerHTML = '';
+  gameData.forEach((cat, i) => {
+    const done = completedCats.includes(i);
+    const div = document.createElement('div');
+    div.className = 'cat-card' + (done ? ' completed' : '');
+    div.innerHTML = `
+      ${done ? '<span class="completed-stamp">✓ PLAYED</span>' : ''}
+      <div class="cat-number">CATEGORY ${i+1}</div>
+      <div class="cat-title">${cat.name}</div>
+      <div class="cat-points">${cat.answers.length} ANSWERS</div>
+    `;
+    div.addEventListener('click', () => {
+      if (!done) loadQuestion(i);
+    });
+    div.addEventListener('contextmenu', (e) => { e.preventDefault(); openModal(i); });
+    grid.appendChild(div);
+  });
+  updateScoreDisplays();
+
+  // Edit hint
+  const hint = document.createElement('div');
+  hint.style.cssText = 'grid-column:1/-1;text-align:center;font-size:12px;letter-spacing:2px;color:rgba(255,255,255,0.25);margin-top:4px;';
+  hint.textContent = 'RIGHT-CLICK ANY CARD TO EDIT • CLICK TO PLAY';
+  grid.appendChild(hint);
+}
+
+// ── LOAD QUESTION ──
+function loadQuestion(idx) {
+  currentCat = idx;
+  const cat = gameData[idx];
+  document.getElementById('q-cat-label').textContent = cat.name.toUpperCase();
+  document.getElementById('q-text').textContent = cat.question;
+
+  // Reset strikes
+  strikesActive = [false, false, false];
+  document.querySelectorAll('.strike-x').forEach(x => x.classList.remove('active'));
+
+  // Build answer rows
+  const board = document.getElementById('answers-board');
+  board.innerHTML = '';
+  cat.answers.forEach((ans, i) => {
+    const row = document.createElement('div');
+    row.className = 'answer-row';
+    row.id = `ans-${i}`;
+    row.innerHTML = `
+      <div class="answer-num">${i+1}</div>
+      <div class="answer-middle">
+        <span class="answer-hidden-text">● ● ● ● ●</span>
+        <span class="answer-reveal-text">${ans.text.toUpperCase()}</span>
+      </div>
+      <div class="answer-pts">${ans.pts} PTS</div>
+    `;
+    row.addEventListener('click', () => revealAnswer(i));
+    board.appendChild(row);
+  });
+
+  showScreen('question-screen');
+  updateScoreDisplays();
+}
+
+// ── REVEAL ──
+function revealAnswer(i) {
+  const row = document.getElementById(`ans-${i}`);
+  if (row && !row.classList.contains('revealed')) {
+    row.classList.add('revealed');
+  }
+}
+
+function revealAll() {
+  const cat = gameData[currentCat];
+  cat.answers.forEach((_, i) => revealAnswer(i));
+  if (!completedCats.includes(currentCat)) completedCats.push(currentCat);
+}
+
+// ── STRIKES ──
+function toggleStrike(i) {
+  strikesActive[i] = !strikesActive[i];
+  const icons = document.querySelectorAll('.strike-x');
+  icons[i].classList.toggle('active', strikesActive[i]);
+}
+
+// ── SCORES ──
+function changeScore(team, delta) {
+  scores[team] = Math.max(0, scores[team] + delta);
+  updateScoreDisplays();
+}
+
+function editTeamName(team) {
+  const name = prompt(`Enter name for Team ${team+1}:`, teamNames[team]);
+  if (name && name.trim()) {
+    teamNames[team] = name.trim().toUpperCase();
+    updateScoreDisplays();
+  }
+}
+
+function updateScoreDisplays() {
+  // Board scores
+  if (document.getElementById('score-0')) {
+    document.getElementById('score-0').textContent = scores[0];
+    document.getElementById('score-1').textContent = scores[1];
+    document.querySelectorAll('.team-name-label')[0].textContent = teamNames[0];
+    document.querySelectorAll('.team-name-label')[1].textContent = teamNames[1];
+  }
+  // Question screen scores
+  ['0','1'].forEach(i => {
+    const el = document.getElementById(`qs-score-${i}`);
+    if (el) el.textContent = scores[i];
+  });
+  const qn0 = document.getElementById('qs-team0-name');
+  const qn1 = document.getElementById('qs-team1-name');
+  if (qn0) qn0.textContent = teamNames[0];
+  if (qn1) qn1.textContent = teamNames[1];
+}
+
+// ── EDIT MODAL ──
+function openModal(idx) {
+  editingCat = idx;
+  const cat = gameData[idx];
+  document.getElementById('edit-cat-name').value = cat.name;
+  document.getElementById('edit-question').value = cat.question;
+
+  const container = document.getElementById('answers-edit-container');
+  container.innerHTML = '';
+  cat.answers.forEach((ans, i) => {
+    const row = document.createElement('div');
+    row.className = 'answer-edit-row';
+    row.innerHTML = `
+      <div>
+        <div class="answer-edit-label">Answer ${i+1}</div>
+        <input type="text" class="edit-input" id="edit-ans-${i}" value="${ans.text}" placeholder="Answer text">
+      </div>
+      <div>
+        <div class="answer-edit-label">Points</div>
+        <input type="number" class="edit-input" id="edit-pts-${i}" value="${ans.pts}" min="1" max="999" style="text-align:center">
+      </div>
+    `;
+    container.appendChild(row);
+  });
+
+  document.getElementById('edit-modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('edit-modal').classList.remove('open');
+  editingCat = null;
+}
+
+function saveCategory() {
+  if (editingCat === null) return;
+  const cat = gameData[editingCat];
+  cat.name = document.getElementById('edit-cat-name').value.trim() || cat.name;
+  cat.question = document.getElementById('edit-question').value.trim() || cat.question;
+  cat.answers.forEach((ans, i) => {
+    const t = document.getElementById(`edit-ans-${i}`);
+    const p = document.getElementById(`edit-pts-${i}`);
+    if (t) ans.text = t.value.trim() || ans.text;
+    if (p) ans.pts = parseInt(p.value) || ans.pts;
+  });
+  closeModal();
+  renderBoard();
+}
+
+// ── RESET ──
+function confirmReset() {
+  if (confirm('Reset all scores and played categories?')) {
+    scores = [0, 0];
+    completedCats = [];
+    strikesActive = [false, false, false];
+    updateScoreDisplays();
+    showBoard();
+  }
+}
+
+// ── WINNER ──
+function showWinner() {
+  const winner = scores[0] > scores[1] ? teamNames[0] : (scores[1] > scores[0] ? teamNames[1] : 'TIE GAME!');
+  document.getElementById('winner-text').textContent = winner;
+  document.getElementById('winner-score-text').textContent = `${scores[0]} – ${scores[1]}`;
+  document.getElementById('winner-banner').classList.add('show');
+  spawnConfetti();
+}
+
+function closeWinner() {
+  document.getElementById('winner-banner').classList.remove('show');
+}
+
+function spawnConfetti() {
+  const colors = ['#f5c518','#fff','#c0392b','#1e56a0','#1a7a3a'];
+  for (let i = 0; i < 80; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.cssText = `
+      left: ${Math.random()*100}vw;
+      top: -20px;
+      background: ${colors[Math.floor(Math.random()*colors.length)]};
+      animation-delay: ${Math.random()*2}s;
+      animation-duration: ${2+Math.random()*2}s;
+      transform: rotate(${Math.random()*360}deg);
+      width: ${6+Math.random()*8}px;
+      height: ${6+Math.random()*8}px;
+      border-radius: ${Math.random()>0.5?'50%':'2px'};
+    `;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 4500);
+  }
+}
+
+// Show winner button on board
+document.getElementById('board-screen').addEventListener('click', e => {
+  if (e.target.classList.contains('board-title')) showWinner();
+});
+
+// Init
+renderBoard();
+</script>
+</body>
+</html>
